@@ -637,8 +637,8 @@ export const Matrix: React.FC<MatrixProps> = ({
 
   const gridColumns: GridColumn[] = useMemo(
     () => buildGridColumns(columns, measures, settings, visualColumnRules, levelAwareConfig),
-    // Only colOrder/hiddenCols are read from settings; the full object is passed for typing.
-    [columns, measures, settings.manualData.colOrder, settings.manualData.hiddenCols, visualColumnRules, levelAwareConfig]
+    // Only colOrder/hiddenCols/periodView are read from settings; the full object is passed for typing.
+    [columns, measures, settings.manualData.colOrder, settings.manualData.hiddenCols, settings.periodView, visualColumnRules, levelAwareConfig]
   );
 
   // Column header height based on merged header rows (hierarchy levels + measure row)

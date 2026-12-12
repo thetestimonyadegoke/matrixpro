@@ -94,6 +94,7 @@ export const valueSettingsMetadata: Record<keyof ValueSettings, SettingMetadata>
   borderColor: { description: "Cell border color", type: "color", defaultValue: "#d0d0d0", category: "Appearance", excelEquivalent: "Border Color" },
   quickFormat: { description: "Quick formatting profile", type: "string", defaultValue: "none", category: "Formatting" },
   currencyStyle: { description: "How currency symbols are drawn in values", type: "enum", defaultValue: "standard", allowedValues: ["standard", "subtle", "raised", "badge", "edge", "edgeBadge"], category: "Formatting" },
+  negativeStyle: { description: "How negative numbers are written: minus sign or brackets", type: "enum", defaultValue: "minus", allowedValues: ["minus", "parentheses"], category: "Formatting" },
   decimals: { description: "Decimal places for numeric values", type: "number", defaultValue: 0, min: 0, max: 10, category: "Formatting", excelEquivalent: "Increase/Decrease Decimal" },
 };
 
@@ -402,6 +403,17 @@ export const settingsMetadata: SettingsMetadata = {
       allowedValues: ["viewer", "hidden"],
       category: "Viewing",
     },
+  },
+  periodView: {
+    enabled: { description: "Period view for statements whose columns are periods (Jan..Dec, Q1..Q4, YTD, FY)", type: "boolean", defaultValue: false, category: "Period view" },
+    view: { description: "Which periods show: quarters + FY, months, all periods, or FY only", type: "enum", defaultValue: "quarters", allowedValues: ["quarters", "months", "full", "fy"], category: "Period view" },
+    showYtd: { description: "Show the year-to-date column", type: "boolean", defaultValue: true, category: "Period view" },
+    ytdPosition: { description: "Year-to-date column at the start, or at the end before FY", type: "enum", defaultValue: "end", allowedValues: ["start", "end"], category: "Period view" },
+    showBudget: { description: "Show budget and variance ($) columns", type: "boolean", defaultValue: true, category: "Period view" },
+    showVariancePct: { description: "Show variance (%) columns", type: "boolean", defaultValue: true, category: "Period view" },
+    budgetMeasures: { description: "JSON array of measure names hidden with the budget toggle", type: "json", defaultValue: "[]", category: "Period view" },
+    variancePctMeasures: { description: "JSON array of measure names hidden with the variance % toggle", type: "json", defaultValue: "[]", category: "Period view" },
+    showBar: { description: "Show the period view bar above the grid", type: "boolean", defaultValue: true, category: "Period view" },
   },
   uiState: {
     explorerOpen: { description: "Explorer panel visibility", type: "boolean", defaultValue: false, category: "UI" },

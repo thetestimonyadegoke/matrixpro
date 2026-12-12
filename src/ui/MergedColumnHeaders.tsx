@@ -358,7 +358,11 @@ export const MergedColumnHeaders: React.FC<MergedColumnHeadersProps> = memo(({
                 <span 
                   className="merged-header-label"
                   style={{
-                    color: colFmt?.textColor || totalStyle.color || (cell.level === 0 ? "var(--mx-col-l0-color)" : (cell.level === 1 ? "var(--mx-col-l1-color)" : (cell.isLeaf ? "var(--mx-col-leaf-color)" : "inherit"))),
+                    // Measure titles (the leaf row) keep their own colour at every level, including under
+                    // total columns when the leaf row has its own fill, so they stay readable on it.
+                    color: colFmt?.textColor
+                      || (cell.isLeaf && settings.headers.colHeaderLeafBg ? "var(--mx-col-leaf-color)" : totalStyle.color)
+                      || (cell.isLeaf ? "var(--mx-col-leaf-color)" : (cell.level === 0 ? "var(--mx-col-l0-color)" : (cell.level === 1 ? "var(--mx-col-l1-color)" : "inherit"))),
                     fontWeight: colFmt?.bold ? 800 : undefined,
                     fontStyle: colFmt?.italic ? "italic" : undefined,
                     textDecoration: colFmt?.underline ? "underline" : undefined,

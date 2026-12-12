@@ -206,6 +206,13 @@ export function buildMatrixModel(options: DataModelBuilderOptions): MatrixModel 
     states: getActiveCalcStates(calcMeasureStates),
   });
 
+  // 6. Rollups have filled totals (collapsed columns, subtotals, parent rows) for the base measures,
+  // so evaluate formulas again on those totals.
+  reevaluateFormulasOnTotals(flattenedRows, overridenRows, overridenCellMap, flattenedColumns, allMeasures, calcRowDefs, {
+    baseCount: measures.length,
+    states: getActiveCalcStates(calcMeasureStates),
+  });
+
   return {
     rowTree,
     columnTree,
@@ -1046,11 +1053,12 @@ function applyHierarchyRollupsFromTree(
     indexColTree(child);
   }
 
-  // Get all leaf rows from the full row tree (exclude subtotal/grand total nodes)
+  // Every real row (parents included, subtotal/grand total nodes excluded): a collapsed column must
+  // show its total on parent rows too, not only on the leaf rows.
   const leafRows: TreeNode[] = [];
   function collectLeafRows(node: TreeNode): void {
     if (node.isSubtotal || node.isGrandTotal) return;
-    if (node.isLeaf && node.level > 0) {
+    if (node.level > 0) {
       leafRows.push(node);
     }
     for (const child of node.children) {
@@ -1128,7 +1136,9 @@ function applyHierarchyRollupsFromTree(
   }
 
   const subtotalColumns = allColumnNodes.filter(col => col.isSubtotal || col.isGrandTotal);
-  const rowTargetsForColumnSubtotals = flattenedRows.filter(row => !row.isSubtotal && !row.isGrandTotal);
+  // Calculated rows are evaluated from their formula, never summed across columns (a margin % summed
+  // over months is meaningless).
+  const rowTargetsForColumnSubtotals = flattenedRows.filter(row => !row.isSubtotal && !row.isGrandTotal && !row.isCalculatedRow);
 
   for (const subtotalCol of subtotalColumns) {
     const subtotalBasePath = subtotalCol.isGrandTotal ? [] : (subtotalCol.path || []);
@@ -1225,3 +1235,57 @@ function applyHierarchyRollupsFromTree(
   }
 }
 
+/**
+ * Runs after the rollups. Rollups add base measures up into collapsed columns, subtotals and parent
+ * rows; formula results must not be added up, so they are worked out again from those totals:
+ * calculated rows (e.g. Gross Margin % = Gross Profit / Revenue) over every column, then formula
+ * measures (e.g. Variance = Actual - Budget, Variance % = Variance / Budget) over every cell.
+ */
+export function reevaluateFormulasOnTotals(
+  baseRows: FlattenedNode[],
+  rows: FlattenedNode[],
+  cellMap: Map<string, CellValue>,
+  columns: FlattenedNode[],
+  measures: MeasureInfo[],
+  calcRowDefs: CalculatedRowDefinition[],
+  calcPlan: { baseCount: number; states: CalculatedMeasureState[] }
+): void {
+  try {
+    if (calcRowDefs.length > 0) {
+      const { cellMap: recomputed } = applyCalculatedRows(baseRows, cellMap, columns, measures, calcRowDefs, cellMap);
+      for (const [key, value] of recomputed) {
+        if (String(key).startsWith("__calcrow__")) cellMap.set(key, value);
+      }
+    }
+    const { baseCount, states } = calcPlan;
+    if (states.length === 0) return;
+    const nameToIndex = new Map<string, number>();
+    measures.forEach((measure, index) => nameToIndex.set(measure.name.trim().toLowerCase(), index));
+    for (const row of rows) {
+      // Blank, divider and group rows hold no numbers.
+      if (row.isCalculatedRow && row.calcRowKind !== "calculated" && row.calcRowKind !== "child") continue;
+      for (const col of columns) {
+        const hasBase = Array.from({ length: Math.min(baseCount, 2) }, (_, m) => getCellValue(cellMap, row.key, col.key, m)).some(Boolean);
+        if (!hasBase) continue;
+        states.forEach((state, i) => {
+          const m = baseCount + i;
+          // Only measures set to re-evaluate their formula on totals; other aggregations stand.
+          if (!state.ast || resolveCalcRollupKind(state.definition) !== "formula") return;
+          const read = (name: string): number | null => {
+            const index = nameToIndex.get(name.trim().toLowerCase());
+            // A calculated measure may only read measures that come before it.
+            if (index === undefined || index >= m) return null;
+            return getCellValue(cellMap, row.key, col.key, index)?.value ?? null;
+          };
+          const result = evaluateFormula(state.ast, { getMeasureValue: read, getCalculatedValue: read });
+          const value = typeof result.value === "number" && Number.isFinite(result.value) ? result.value : null;
+          const key = generateCellKey(row.key, col.key, m);
+          const existing = cellMap.get(key) || { value: null, formattedValue: "—", measureIndex: m, rowKey: row.key, colKey: col.key };
+          cellMap.set(key, { ...existing, value, formattedValue: value === null ? "—" : formatValue(value, measures[m]?.format || "") });
+        });
+      }
+    }
+  } catch {
+    // Keep the rollup values if a formula cannot be evaluated.
+  }
+}

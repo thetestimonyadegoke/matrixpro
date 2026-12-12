@@ -70,6 +70,8 @@ export interface ValueSettings {
   decimals: number;
   /** How a currency symbol is drawn: standard, subtle, raised, badge, edge (pinned left) or edgeBadge. */
   currencyStyle: string;
+  /** How negative numbers are written: with a minus sign, or in brackets as accountants do. */
+  negativeStyle: "minus" | "parentheses";
 }
 
 export interface TotalSettings {
@@ -254,6 +256,30 @@ export interface ViewingSettings {
   readOnlyToolbar: "viewer" | "hidden";
 }
 
+/**
+ * Period view for financial statements whose columns are periods (Jan..Dec, Q1..Q4, YTD, FY), as in
+ * the PG App's Income Statement: which periods show, where YTD sits, and whether budget and
+ * variance columns show. Readers may change these for their session.
+ */
+export interface PeriodViewSettings {
+  enabled: boolean;
+  /** quarters: Q1-Q4 + FY; months: Jan-Dec; full: each quarter after its months + FY; fy: FY only. */
+  view: "quarters" | "months" | "full" | "fy";
+  showYtd: boolean;
+  /** start: first column; end: after the periods, before FY. */
+  ytdPosition: "start" | "end";
+  /** Budget and variance ($) columns, named in budgetMeasures. */
+  showBudget: boolean;
+  /** Variance (%) columns, named in variancePctMeasures. */
+  showVariancePct: boolean;
+  /** JSON array of measure names hidden when showBudget is off. */
+  budgetMeasures: string;
+  /** JSON array of measure names hidden when showVariancePct is off. */
+  variancePctMeasures: string;
+  /** Show the View / YTD / Budget / Var % bar above the grid. */
+  showBar: boolean;
+}
+
 export interface VisualSettings {
   general: GeneralSettings;
   layout: LayoutSettings;
@@ -272,6 +298,7 @@ export interface VisualSettings {
   manualData: ManualDataSettings;
   uiState: UIState;
   viewing: ViewingSettings;
+  periodView: PeriodViewSettings;
 }
 
 export interface CalculationsSettings {
@@ -642,6 +669,7 @@ export const defaultSettings: VisualSettings = {
     quickFormat: "none",
     decimals: 0,
     currencyStyle: "standard",
+    negativeStyle: "minus",
   },
   totals: {
     showRowSubtotals: true,
@@ -782,6 +810,17 @@ export const defaultSettings: VisualSettings = {
     mode: "auto",
     readOnlyToolbar: "viewer",
   },
+  periodView: {
+    enabled: false,
+    view: "quarters",
+    showYtd: true,
+    ytdPosition: "end",
+    showBudget: true,
+    showVariancePct: true,
+    budgetMeasures: "[]",
+    variancePctMeasures: "[]",
+    showBar: true,
+  },
 };
 
 function getValue<T>(
@@ -886,6 +925,7 @@ export function parseSettings(dataView: DataView | undefined): VisualSettings {
       quickFormat: getValue(objects, "values", "quickFormat", defaultSettings.values.quickFormat),
       decimals: getValue(objects, "values", "decimals", defaultSettings.values.decimals),
       currencyStyle: getValue(objects, "values", "currencyStyle", defaultSettings.values.currencyStyle),
+      negativeStyle: getValue(objects, "values", "negativeStyle", defaultSettings.values.negativeStyle) === "parentheses" ? "parentheses" : "minus",
     },
     totals: {
       showRowSubtotals: (rowSubtotalsFromApi !== undefined
@@ -1033,6 +1073,17 @@ export function parseSettings(dataView: DataView | undefined): VisualSettings {
     viewing: {
       mode: getValue(objects, "viewing", "mode", defaultSettings.viewing.mode),
       readOnlyToolbar: getValue(objects, "viewing", "readOnlyToolbar", defaultSettings.viewing.readOnlyToolbar),
+    },
+    periodView: {
+      enabled: getValue(objects, "periodView", "enabled", defaultSettings.periodView.enabled),
+      view: (["quarters", "months", "full", "fy"] as const).find(v => v === getValue(objects, "periodView", "view", defaultSettings.periodView.view)) ?? "quarters",
+      showYtd: getValue(objects, "periodView", "showYtd", defaultSettings.periodView.showYtd),
+      ytdPosition: getValue(objects, "periodView", "ytdPosition", defaultSettings.periodView.ytdPosition) === "start" ? "start" : "end",
+      showBudget: getValue(objects, "periodView", "showBudget", defaultSettings.periodView.showBudget),
+      showVariancePct: getValue(objects, "periodView", "showVariancePct", defaultSettings.periodView.showVariancePct),
+      budgetMeasures: getValue(objects, "periodView", "budgetMeasures", defaultSettings.periodView.budgetMeasures),
+      variancePctMeasures: getValue(objects, "periodView", "variancePctMeasures", defaultSettings.periodView.variancePctMeasures),
+      showBar: getValue(objects, "periodView", "showBar", defaultSettings.periodView.showBar),
     },
   };
 }

@@ -883,6 +883,15 @@
               { "value": "edgeBadge", "displayName": "Pinned left, icon badge" }
             ]
           }
+        },
+        "negativeStyle": {
+          "displayName": "Negative Numbers",
+          "type": {
+            "enumeration": [
+              { "value": "minus", "displayName": "-1,234" },
+              { "value": "parentheses", "displayName": "(1,234)" }
+            ]
+          }
         }
       }
     },
@@ -1577,6 +1586,38 @@
             "text": true
           }
         }
+      }
+    },
+    "periodView": {
+      "displayName": "Period View",
+      "properties": {
+        "enabled": { "displayName": "Enabled", "type": { "bool": true } },
+        "view": {
+          "displayName": "View",
+          "type": {
+            "enumeration": [
+              { "value": "quarters", "displayName": "Quarters & FY" },
+              { "value": "months", "displayName": "Monthly" },
+              { "value": "full", "displayName": "All periods" },
+              { "value": "fy", "displayName": "FY only" }
+            ]
+          }
+        },
+        "showYtd": { "displayName": "Year-to-date", "type": { "bool": true } },
+        "ytdPosition": {
+          "displayName": "Year-to-date Position",
+          "type": {
+            "enumeration": [
+              { "value": "start", "displayName": "Start" },
+              { "value": "end", "displayName": "End" }
+            ]
+          }
+        },
+        "showBudget": { "displayName": "Budget & Variance ($)", "type": { "bool": true } },
+        "showVariancePct": { "displayName": "Variance (%)", "type": { "bool": true } },
+        "budgetMeasures": { "displayName": "Budget Measures", "type": { "text": true } },
+        "variancePctMeasures": { "displayName": "Variance % Measures", "type": { "text": true } },
+        "showBar": { "displayName": "Show Period Bar", "type": { "bool": true } }
       }
     },
     "viewing": {

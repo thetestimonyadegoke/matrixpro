@@ -6,6 +6,7 @@ import {
   parseCalculatedMeasures,
 } from "../calculations/calculatedMeasures";
 import { VisualSettings } from "../settings/settings";
+import { applyPeriodView } from "./periodView";
 import {
   LevelAwareFieldConfig,
   LevelAwareRowFieldConfig,
@@ -452,5 +453,6 @@ export function buildGridColumns(
     });
   }
 
-  return finalResult;
+  // Period view (View / YTD / Budget / Var % choices) applies last, to the grid and every export alike.
+  return applyPeriodView(finalResult, settings.periodView);
 }

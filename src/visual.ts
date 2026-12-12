@@ -352,6 +352,12 @@ export class Visual implements IVisual {
     "manualData.expandedRows",
     "manualData.expandedCols",
     "uiState.zoomLevel",
+    // The period bar is for readers too (as on the PG App): their choice lasts the session only.
+    "periodView.view",
+    "periodView.showYtd",
+    "periodView.ytdPosition",
+    "periodView.showBudget",
+    "periodView.showVariancePct",
   ]);
 
   private persistProperty(objectName: string, propertyName: string, value: any): void {

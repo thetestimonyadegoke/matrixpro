@@ -39,6 +39,7 @@ import { LevelVisibilityPanel } from "./LevelVisibilityPanel";
 import { ThemeGallery } from "./ThemeGallery";
 import { HeaderOptionsPanel } from "./HeaderOptionsPanel";
 import { TitleBar } from "./TitleBar";
+import { PeriodViewBar, PERIOD_VIEW_BAR_HEIGHT } from "./PeriodViewBar";
 import { getNodeAndDescendantKeys } from "../model/tree";
 import { applyAggregationOverrides } from "../model/aggregationOverrides";
 import { generateCalcRowId } from "../calculations/calculatedRows";
@@ -1296,8 +1297,10 @@ export const App: React.FC<AppProps> = ({
     );
   }
   const simulateBarHeight = effectiveSettings.general.simulateMode ? 34 : 0;
+  const showPeriodBar = effectiveSettings.periodView.enabled && effectiveSettings.periodView.showBar;
+  const periodBarHeight = showPeriodBar ? PERIOD_VIEW_BAR_HEIGHT : 0;
   const footerHeight = 28;
-  const workspaceHeight = Math.max(0, height - ribbonHeight - titleBarHeight - simulateBarHeight - footerHeight);
+  const workspaceHeight = Math.max(0, height - ribbonHeight - titleBarHeight - periodBarHeight - simulateBarHeight - footerHeight);
 
   const explorerVisible = explorerOpen && !readOnly;
   const explorerWidth = explorerVisible ? 280 : 0;
@@ -1380,6 +1383,10 @@ export const App: React.FC<AppProps> = ({
           allowInteractions={allowInteractions}
           onPersistProperty={onPersistProperty}
         />
+      )}
+
+      {showPeriodBar && (
+        <PeriodViewBar settings={effectiveSettings.periodView} onPersistProperty={onPersistProperty} />
       )}
 
       <div className="mx-workspace animate-in" style={{ height: workspaceHeight }}>

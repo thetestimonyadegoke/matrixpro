@@ -71,6 +71,12 @@ const IconSvg: React.FC<{ kind: BuiltInIconKind }> = ({ kind }) => {
   }
 };
 
+/** Accounting style: write a negative number in brackets instead of with a minus sign. */
+export function withNegativeStyle(text: string, value: number | null | undefined, style: string | undefined): string {
+  if (style !== "parentheses" || value === null || value === undefined || !(value < 0)) return text;
+  return /^[-\u2212]/.test(text) ? `(${text.replace(/^[-\u2212]/, "")})` : text;
+}
+
 export const RenderClassificationIcon: React.FC<{ icon?: ClassificationIcon | null; size?: number }> = ({ icon, size = 18 }) => {
   if (!icon) {
     return null;
@@ -229,7 +235,7 @@ export const Cell: React.FC<CellProps> = memo(({
         />
       )}
       {iconLeft && <CFIcon icon={cfIcon!} dock="left" />}
-      <span className="cell-value">{hideValueText ? "" : <FormattedValue text={formattedValue} currencyStyle={settings.values.currencyStyle} />}</span>
+      <span className="cell-value">{hideValueText ? "" : <FormattedValue text={withNegativeStyle(formattedValue, value, settings.values.negativeStyle)} currencyStyle={settings.values.currencyStyle} />}</span>
       {iconRight && <CFIcon icon={cfIcon!} dock="right" />}
       {showKPI && kpiDelta !== null && (
         <KPIIcon

@@ -536,6 +536,20 @@ export function getFormattingModel(settings: VisualSettings): powerbi.visuals.Fo
                   },
                 },
               },
+              {
+                uid: "values_negativeStyle",
+                displayName: "Negative Numbers",
+                control: {
+                  type: powerbi.visuals.FormattingComponent.Dropdown,
+                  properties: {
+                    descriptor: {
+                      objectName: "values",
+                      propertyName: "negativeStyle",
+                    },
+                    value: settings.values.negativeStyle,
+                  },
+                },
+              },
             ],
           },
         ],

@@ -197,8 +197,9 @@ export class FormulaEngine {
         }
       }
 
-      // 3. Contains Match (Lower Confidence)
-      if (labelLower.includes(member) || member.includes(labelLower)) {
+      // 3. Contains Match (Lower Confidence). A blank label is "contained" in every reference, and a
+      // full path names one row exactly, so neither may fall back to a loose match.
+      if (labelLower && member && !/[>›→]/.test(member) && (labelLower.includes(member) || member.includes(labelLower))) {
         candidates.push({ row, matchType: "contains", confidence: 0.7 });
       }
     }
@@ -422,7 +423,7 @@ export class FormulaEngine {
         const labelLower = row.label.toLowerCase();
         if (labelLower === member) {
           candidates.push({ row, matchType: "exact", confidence: 1.0 });
-        } else if (labelLower.includes(member) || member.includes(labelLower)) {
+        } else if (labelLower && member && (labelLower.includes(member) || member.includes(labelLower))) {
           candidates.push({ row, matchType: "contains", confidence: 0.7 });
         }
       }
