@@ -553,6 +553,17 @@ export function applyCalculatedRows(
     // Create virtual node
     const virtualNode = createVirtualRowNode(def, indent, insertIndex);
 
+    // A row inside a group sits one level under it, wherever it was inserted.
+    let depth = 0;
+    const seenGroups = new Set<string>();
+    for (let id = parentGroupByDefId.get(def.id); id && !seenGroups.has(id); id = parentGroupByDefId.get(id)) {
+      seenGroups.add(id);
+      depth++;
+    }
+    if (depth > 0) {
+      virtualNode.indent = def.style?.indentOverride ?? depth;
+    }
+
     // Insert into result
     resultRows.splice(insertIndex, 0, virtualNode);
     if (kind === "group") {

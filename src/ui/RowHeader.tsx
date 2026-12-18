@@ -99,7 +99,7 @@ export const RowHeader: React.FC<RowHeaderProps> = memo(({
   const isOutlineMode = settings.layout.mode === "outline";
   const shouldReserveExpandSlot =
     settings.layout.mode !== "table" &&
-    (row.hasChildren || (row.isCalculatedRow && row.indent === 0));
+    (row.hasChildren || !!row.isCalculatedRow);
 
   // Drilldown mode shows breadcrumb for context
   const showBreadcrumb = settings.layout.mode === "drilldown" && row.path.length > 1;
