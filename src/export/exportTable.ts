@@ -252,7 +252,7 @@ export function buildExportTable(
   for (const row of rows) {
     if (row.calcRowKind === "blank" || row.calcRowKind === "divider") continue;
 
-    const isGroup = row.calcRowKind === "group";
+    const isGroup = row.calcRowKind === "group" && !row.hasGroupTotal;
     const isGrandTotal = !!(row.isGrandTotal || (row.isSubtotal && (row.path || []).length === 0));
     const thisRowFormat = rowFormats[row.key]
       || (row.calcRowDefId ? rowFormats[`__calcrow__${row.calcRowDefId}`] || rowFormats[row.calcRowDefId] : undefined);

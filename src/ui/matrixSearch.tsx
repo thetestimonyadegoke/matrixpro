@@ -103,7 +103,7 @@ export function findMatches(
       }
     }
 
-    if (!options.searchInValues || row.calcRowKind === 'group') continue;
+    if (!options.searchInValues || (row.calcRowKind === 'group' && !row.hasGroupTotal)) continue;
     for (let gridColIndex = 0; gridColIndex < gridColumns.length; gridColIndex++) {
       const gridCol = gridColumns[gridColIndex];
       const text = getCellText(row, gridCol);

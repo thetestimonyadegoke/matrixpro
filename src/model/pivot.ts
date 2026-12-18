@@ -815,14 +815,20 @@ export function applyManualOverrides(
 
     // Sort children according to rowOrder if available
     const parentOrder: string[] = rowOrder.filter((key: string) => regularChildren.some(c => c.key === key));
-    const orderedChildren = parentOrder.length > 0
+    const allChildren = parentOrder.length > 0
       ? parentOrder.map((key: string) => rowMap.get(key)!).filter(Boolean)
-      : regularChildren;
+      : [...regularChildren];
 
-    // Add any new children not in the order
-    const orderedSet = new Set(parentOrder);
-    const newChildren = regularChildren.filter(c => !orderedSet.has(c.key));
-    const allChildren = [...orderedChildren, ...newChildren];
+    // A row the saved order doesn't know about (newly added) goes after the
+    // sibling it naturally follows, not at the end.
+    if (parentOrder.length > 0) {
+      const orderedSet = new Set(parentOrder);
+      regularChildren.forEach((child, i) => {
+        if (orderedSet.has(child.key)) return;
+        const previous = i > 0 ? allChildren.indexOf(regularChildren[i - 1]) : -1;
+        allChildren.splice(previous + 1, 0, child);
+      });
+    }
 
     for (const row of allChildren) {
       if (processed.has(row.key)) continue;
@@ -1262,8 +1268,8 @@ export function reevaluateFormulasOnTotals(
     const nameToIndex = new Map<string, number>();
     measures.forEach((measure, index) => nameToIndex.set(measure.name.trim().toLowerCase(), index));
     for (const row of rows) {
-      // Blank, divider and group rows hold no numbers.
-      if (row.isCalculatedRow && row.calcRowKind !== "calculated" && row.calcRowKind !== "child") continue;
+      // Blank, divider and heading-only group rows hold no numbers.
+      if (row.isCalculatedRow && row.calcRowKind !== "calculated" && row.calcRowKind !== "child" && !row.hasGroupTotal) continue;
       for (const col of columns) {
         const hasBase = Array.from({ length: Math.min(baseCount, 2) }, (_, m) => getCellValue(cellMap, row.key, col.key, m)).some(Boolean);
         if (!hasBase) continue;

@@ -165,7 +165,8 @@ export const Row: React.FC<RowProps> = memo(({
     );
   }
 
-  if (kind === "group") {
+  // A group with child values renders them as a normal data row below.
+  if (kind === "group" && !row.hasGroupTotal) {
     const collapsed = row.groupCollapsed === true;
     return (
       <div

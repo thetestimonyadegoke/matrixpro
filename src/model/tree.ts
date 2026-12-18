@@ -38,6 +38,8 @@ export interface FlattenedNode extends TreeNode {
   };
   /** Discriminator for inserted rows that are not the default "calculated". */
   calcRowKind?: "calculated" | "blank" | "group" | "child" | "divider";
+  /** Set on a group row that has child values to show. */
+  hasGroupTotal?: boolean;
   /** Group row only — whether its children are hidden. */
   groupCollapsed?: boolean;
   /** Group / child row back-reference to parent group id. */

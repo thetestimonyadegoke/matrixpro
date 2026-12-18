@@ -356,6 +356,53 @@ export function applyCalculatedRows(
     return endIndex;
   };
 
+  // Which group each row adds into. A row placed "inside" a group may only
+  // name it as its target, so resolve that before anything is evaluated.
+  const groupIds = new Set(enabledDefs.filter(d => d.kind === "group").map(d => d.id));
+  const parentGroupByDefId = new Map<string, string>();
+  for (const def of enabledDefs) {
+    const isChild = def.kind === "child" || def.placement === "child";
+    const target = isChild ? (def.targetRowKey ?? def.parentRowKey ?? "").replace(/^__calcrow__/, "") : "";
+    const parentId = def.parentGroupId || target;
+    if (parentId !== def.id && groupIds.has(parentId)) {
+      parentGroupByDefId.set(def.id, parentId);
+    }
+  }
+  const groupNodes = new Map<string, FlattenedNode>();
+
+  const rollUpGroup = (groupId: string | undefined, seen = new Set<string>()): void => {
+    if (!groupId || seen.has(groupId)) return;
+    seen.add(groupId);
+    const groupKey = `__calcrow__${groupId}`;
+    const childKeys = enabledDefs
+      .filter(d => parentGroupByDefId.get(d.id) === groupId)
+      .map(d => `__calcrow__${d.id}`);
+
+    for (const col of columns) {
+      for (const measure of measures) {
+        let total: number | null = null;
+        for (const childKey of childKeys) {
+          const value = mergedCellMap.get(generateCellKey(childKey, col.key, measure.index))?.value;
+          if (value !== null && value !== undefined) {
+            total = (total ?? 0) + value;
+          }
+        }
+        const colFmt = colFormats ? resolveColumnFormat(colFormats, col.key, measure.index) : undefined;
+        mergedCellMap.set(generateCellKey(groupKey, col.key, measure.index), {
+          value: total,
+          formattedValue: formatValue(total, colFmt?.numberFormat || measure.format || "", settings, colFmt),
+          measureIndex: measure.index,
+          rowKey: groupKey,
+          colKey: col.key,
+        });
+        const node = groupNodes.get(groupId);
+        if (node && total !== null) node.hasGroupTotal = true;
+      }
+    }
+
+    rollUpGroup(parentGroupByDefId.get(groupId), seen);
+  };
+
   for (const def of enabledDefs) {
     const kind = def.kind ?? "calculated";
 
@@ -370,12 +417,8 @@ export function applyCalculatedRows(
     // -------------------------------------------------------------------
     // Formula evaluation
     // "calculated" and "child" → full formula evaluation.
-    // "group" → aggregate by summing all direct child-kind rows whose
-    //            parentGroupId matches this group's id. This runs after
-    //            children because enabledDefs is sorted by `order` and
-    //            children should be ordered after their parent group;
-    //            if a user places children before the group (unusual) they
-    //            won't be aggregated on this pass — that's acceptable for v1.
+    // "group" → the sum of its child rows, refreshed as each child is
+    //            evaluated, so rows further down can reference the total.
     // "blank" / "divider" → no numeric cells.
     // -------------------------------------------------------------------
     if (kind === "calculated" || kind === "child") {
@@ -418,44 +461,9 @@ export function applyCalculatedRows(
       }
     }
 
-    if (kind === "group") {
-      // Sum all child rows that declare this group as their parent.
-      const groupVirtualKey = `__calcrow__${def.id}`;
-      const childDefs = enabledDefs.filter(
-        d => (d.kind === "child" || d.kind === "calculated") && d.parentGroupId === def.id
-      );
-      if (childDefs.length > 0) {
-        for (const col of columns) {
-          for (const measure of measures) {
-            let total = 0;
-            let hasAny = false;
-            for (const child of childDefs) {
-              const childKey = `__calcrow__${child.id}`;
-              const cellKey = generateCellKey(childKey, col.key, measure.index);
-              const cell = mergedCellMap.get(cellKey);
-              if (cell?.value !== null && cell?.value !== undefined) {
-                total += cell.value;
-                hasAny = true;
-              }
-            }
-            const cellKey = generateCellKey(groupVirtualKey, col.key, measure.index);
-            const colFmt = colFormats ? resolveColumnFormat(colFormats, col.key, measure.index) : undefined;
-            
-            mergedCellMap.set(cellKey, {
-              value: hasAny ? total : null,
-              formattedValue: formatValue(
-                hasAny ? total : null,
-                colFmt?.numberFormat || measure.format || "",
-                settings,
-                colFmt
-              ),
-              measureIndex: measure.index,
-              rowKey: groupVirtualKey,
-              colKey: col.key,
-            });
-          }
-        }
-      }
+    // The group was inserted before this row had values, so add it up now.
+    if (kind === "calculated" || kind === "child") {
+      rollUpGroup(parentGroupByDefId.get(def.id));
     }
 
     // Track collapsed groups so their children get hidden on this pass.
@@ -547,6 +555,10 @@ export function applyCalculatedRows(
 
     // Insert into result
     resultRows.splice(insertIndex, 0, virtualNode);
+    if (kind === "group") {
+      groupNodes.set(def.id, virtualNode);
+      rollUpGroup(def.id); // children ordered ahead of the group already have values
+    }
 
     // Update visible indices
     for (let i = insertIndex; i < resultRows.length; i++) {
